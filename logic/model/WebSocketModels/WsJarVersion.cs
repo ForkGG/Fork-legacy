@@ -11,7 +11,8 @@ public class WsJarVersion
         BungeeCord,
         Snapshot,
         Purpur,
-        Fabric
+        Fabric,
+        Velocity
     }
 
     public JarVersionType VersionType { get; set; }

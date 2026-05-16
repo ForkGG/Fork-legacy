@@ -17,7 +17,8 @@ public class ServerVersion : IComparable
         BungeeCord,
         Snapshot,
         Purpur,
-        Fabric
+        Fabric,
+        Velocity
     }
 
     private Regex nonNumeric = new(@"[^\d.]");
@@ -27,7 +28,7 @@ public class ServerVersion : IComparable
     public string Version { get; set; }
     public int Build { get; set; } = 0;
     public string JarLink { get; set; }
-    [JsonIgnore] public bool IsProxy => Type == VersionType.Waterfall;
+    [JsonIgnore] public bool IsProxy => Type == VersionType.Waterfall || Type == VersionType.Velocity;
     [JsonIgnore] public bool SupportBuilds => Type == VersionType.Paper;
 
     [JsonIgnore]

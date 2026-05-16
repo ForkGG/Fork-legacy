@@ -605,6 +605,7 @@ public sealed class ServerManager
             FileName = viewModel.Server.JavaSettings.JavaPath,
             WorkingDirectory = directoryInfo.FullName,
             Arguments = "-Xmx" + viewModel.Server.JavaSettings.MaxRam + "m " +
+                        "-Dterminal.jline=false " +
                         viewModel.Server.JavaSettings.StartupParameters + " -jar server.jar nogui",
             WindowStyle = ProcessWindowStyle.Hidden,
             CreateNoWindow = true
@@ -783,7 +784,15 @@ public sealed class ServerManager
             return;
         }
 
-        ApplicationManager.Instance.ActiveEntities[serverViewModel.Server].StandardInput.WriteLine("stop");
+        ConsoleWriter.Write("Stopping server...", serverViewModel);
+        try
+        {
+            ApplicationManager.Instance.ActiveEntities[serverViewModel.Server].StandardInput.WriteLine("stop");
+        }
+        catch (IOException)
+        {
+            ConsoleWriter.Write("Could not send stop command — process already exited.", serverViewModel);
+        }
         foreach (ServerPlayer serverPlayer in serverViewModel.PlayerList) serverPlayer.IsOnline = false;
 
         serverViewModel.RefreshPlayerList();

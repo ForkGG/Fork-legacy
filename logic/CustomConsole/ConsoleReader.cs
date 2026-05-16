@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Fork.ViewModel;
 
@@ -14,7 +15,14 @@ public class ConsoleReader
 
     public void Read(string line, EntityViewModel source)
     {
-        stdIn.WriteLine(line);
+        try
+        {
+            stdIn.WriteLine(line);
+        }
+        catch (IOException)
+        {
+            // Process already exited — pipe is closed, nothing to send
+        }
         ConsoleWriter.Write(line, source);
     }
 }

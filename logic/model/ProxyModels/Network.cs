@@ -40,9 +40,14 @@ public class Network : Entity
     [NotMapped]
     public int Port
     {
-        get => int.Parse(Config.listeners[0].host.Split(':').Last());
+        get
+        {
+            if (Config == null) return 25577; // Velocity default; managed in velocity.toml
+            return int.Parse(Config.listeners[0].host.Split(':').Last());
+        }
         set
         {
+            if (Config == null) return;
             string address = Config.listeners[0].host;
             string oldPort = address.Split(':').Last();
             address = address.Replace(oldPort, value.ToString());
@@ -83,6 +88,8 @@ public class Network : Entity
 
     public void ReadSettings()
     {
+        if (ProxyType == ServerVersion.VersionType.Velocity) return;
+
         if (configSerializer == null)
         {
             configSerializer =
@@ -94,6 +101,8 @@ public class Network : Entity
 
     public void WriteSettings()
     {
+        if (ProxyType == ServerVersion.VersionType.Velocity) return;
+
         if (configSerializer == null)
         {
             configSerializer =

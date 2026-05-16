@@ -88,6 +88,9 @@
         <None Remove="View\Resources\images\Icons\Snapshot.png"/>
         <None Remove="View\Resources\images\Icons\SnapshotD.png"/>
         <None Remove="View\Resources\images\Icons\SnapshotW.png"/>
+        <None Remove="View\Resources\images\Icons\Velocity.png"/>
+        <None Remove="View\Resources\images\Icons\VelocityD.png"/>
+        <None Remove="View\Resources\images\Icons\VelocityW.png"/>
         <None Remove="View\Resources\images\Icons\Waterfall.png"/>
         <None Remove="View\Resources\images\Icons\WaterfallD.png"/>
         <None Remove="View\Resources\images\Icons\WaterfallW.png"/>
@@ -214,6 +217,9 @@
         <Resource Include="View\Resources\images\Icons\Snapshot.png"/>
         <Resource Include="View\Resources\images\Icons\SnapshotD.png"/>
         <Resource Include="View\Resources\images\Icons\SnapshotW.png"/>
+        <Resource Include="View\Resources\images\Icons\Velocity.png"/>
+        <Resource Include="View\Resources\images\Icons\VelocityD.png"/>
+        <Resource Include="View\Resources\images\Icons\VelocityW.png"/>
         <Resource Include="View\Resources\images\Icons\Waterfall.png"/>
         <Resource Include="View\Resources\images\Icons\WaterfallD.png"/>
         <Resource Include="View\Resources\images\Icons\WaterfallW.png"/>

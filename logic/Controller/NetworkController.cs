@@ -37,6 +37,9 @@ public class NetworkController
             case ServerVersion.VersionType.BungeeCord:
                 version = VersionManager.Instance.BungeeCordVersion;
                 break;
+            case ServerVersion.VersionType.Velocity:
+                version = VersionManager.Instance.VelocityVersion;
+                break;
             default:
                 return false;
         }
@@ -165,7 +168,8 @@ public class NetworkController
             FileName = viewModel.Network.JavaSettings.JavaPath,
             WorkingDirectory = directoryInfo.FullName,
             Arguments = "-Xmx" + viewModel.Network.JavaSettings.MaxRam + "m " +
-                        viewModel.Network.JavaSettings.StartupParameters + " -jar server.jar nogui",
+                        "-Dterminal.jline=false " +
+                        viewModel.Network.JavaSettings.StartupParameters + " -jar server.jar",
             WindowStyle = ProcessWindowStyle.Hidden,
             CreateNoWindow = true
         };
@@ -196,7 +200,17 @@ public class NetworkController
             return false;
         }
 
-        p.StandardInput.WriteLine("end");
+        string stopCommand = viewModel.Network.Version.Type == ServerVersion.VersionType.Velocity
+            ? "shutdown"
+            : "end";
+        try
+        {
+            p.StandardInput.WriteLine(stopCommand);
+        }
+        catch (IOException)
+        {
+            // Process already exited — pipe is closed, nothing to send
+        }
 
         if (stopServers)
         {

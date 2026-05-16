@@ -51,6 +51,12 @@ public partial class CreatePage : Page
         versionComboBox.SelectedIndex = 0;
     }
 
+    private void ServerTypeVelocity_Click(object sender, RoutedEventArgs e)
+    {
+        SelectProxyType();
+        proxyType = ServerVersion.VersionType.Velocity;
+    }
+
     private void ServerTypeWaterfall_Click(object sender, RoutedEventArgs e)
     {
         SelectProxyType();

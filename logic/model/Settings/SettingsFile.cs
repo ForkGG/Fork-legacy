@@ -17,6 +17,7 @@ public class SettingsFile
     {
         Vanilla,
         Bungee,
+        Velocity,
         Undefined
     }
 
@@ -44,6 +45,9 @@ public class SettingsFile
                 break;
             case "config.yml":
                 Type = SettingsType.Bungee;
+                break;
+            case "velocity.toml":
+                Type = SettingsType.Velocity;
                 break;
             default:
                 Type = SettingsType.Undefined;
@@ -148,6 +152,8 @@ public class SettingsFile
             case "server.properties":
                 return 0;
             case "config.yml":
+                return 0;
+            case "velocity.toml":
                 return 0;
             case "paper.yml":
                 return 1;

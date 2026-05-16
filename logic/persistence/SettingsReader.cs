@@ -80,6 +80,21 @@ public class SettingsReader
             ErrorLogger.Append(e);
         }
 
+        try
+        {
+            foreach (string fileName in Directory.GetFiles(entitiyDir.FullName, "*.toml", SearchOption.TopDirectoryOnly))
+            {
+                FileInfo fileInfo = new(Path.Combine(entitiyDir.FullName, fileName));
+                SettingsFile settingsFile = new(fileInfo);
+                settingsFiles.Add(settingsFile);
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("Error looking for toml files in directory: " + path);
+            ErrorLogger.Append(e);
+        }
+
         return settingsFiles;
     }
 
@@ -90,6 +105,7 @@ public class SettingsReader
         fileWatcher.NotifyFilter = NotifyFilters.LastWrite;
         fileWatcher.Filters.Add("*.yml");
         fileWatcher.Filters.Add("*.properties");
+        fileWatcher.Filters.Add("*.toml");
         fileWatcher.Changed += OnFilesChanged;
         fileWatcher.EnableRaisingEvents = true;
     }

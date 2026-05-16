@@ -331,6 +331,9 @@ public abstract class EntityViewModel : BaseViewModel
                 case ServerVersion.VersionType.BungeeCord:
                     bi3.UriSource = new Uri("pack://application:,,,/View/Resources/images/Icons/Waterfall.png");
                     break;
+                case ServerVersion.VersionType.Velocity:
+                    bi3.UriSource = new Uri("pack://application:,,,/View/Resources/images/Icons/Velocity.png");
+                    break;
                 default:
                     return null;
             }
@@ -371,6 +374,9 @@ public abstract class EntityViewModel : BaseViewModel
                     break;
                 case ServerVersion.VersionType.BungeeCord:
                     bi3.UriSource = new Uri("pack://application:,,,/View/Resources/images/Icons/WaterfallW.png");
+                    break;
+                case ServerVersion.VersionType.Velocity:
+                    bi3.UriSource = new Uri("pack://application:,,,/View/Resources/images/Icons/VelocityW.png");
                     break;
                 default:
                     return null;

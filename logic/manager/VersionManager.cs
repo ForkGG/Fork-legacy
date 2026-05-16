@@ -18,9 +18,12 @@ public sealed class VersionManager
 
     public ServerVersion WaterfallVersion;
 
+    public ServerVersion VelocityVersion;
+
     private VersionManager()
     {
         Task.Run(async () => { WaterfallVersion = await new WaterfallWebRequester().RequestLatestWaterfallVersion(); });
+        Task.Run(async () => { VelocityVersion = await new VelocityWebRequester().RequestLatestVelocityVersion(); });
         Task.Run(() =>
         {
             BungeeCordVersion = new ServerVersion();

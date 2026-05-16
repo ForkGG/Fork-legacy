@@ -12,6 +12,7 @@ public class ConsoleWriter
     public delegate void ConsoleWriteEventHandler(string line, EntityViewModel source);
 
     private static readonly Regex waterfallStarted = new(@"\[([0-9]+:?)* INFO\]: Listening on /.*$");
+    private static readonly Regex velocityStarted = new(@"\[.* INFO\]: Done \(");
     public static event ConsoleWriteEventHandler ConsoleWriteLine;
     private static event CustomWriteEventHandler CustomWriteLine;
 
@@ -46,7 +47,7 @@ public class ConsoleWriter
 
                     if (viewModel is NetworkViewModel networkViewModel)
                     {
-                        if (waterfallStarted.Match(line).Success)
+                        if (waterfallStarted.Match(line).Success || velocityStarted.Match(line).Success)
                         {
                             networkViewModel.CurrentStatus = ServerStatus.RUNNING;
                             isSuccess = true;

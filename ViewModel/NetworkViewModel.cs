@@ -8,6 +8,7 @@ using Fork.Logic.Controller;
 using Fork.Logic.Logging;
 using Fork.Logic.Manager;
 using Fork.Logic.Model.ProxyModels;
+using ServerVersion = Fork.Logic.Model.ServerVersion;
 using Fork.Logic.Model.ServerConsole;
 using Fork.Logic.Model.Settings;
 using Fork.View.Xaml2.Pages.Network;
@@ -76,6 +77,14 @@ public class NetworkViewModel : EntityViewModel
 
     public void AddServer(ServerViewModel serverViewModel, int index)
     {
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity)
+        {
+            AddToConsole(new ConsoleMessage(
+                "Velocity manages backend servers in velocity.toml — use the Settings editor to configure them.",
+                ConsoleMessage.MessageLevel.WARN));
+            return;
+        }
+
         string uid = serverViewModel.Server.UID;
         Server server = new()
         {
@@ -190,6 +199,8 @@ public class NetworkViewModel : EntityViewModel
 
     public void AddServer(Server server, string name)
     {
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity) return;
+
         NetworkExternalServer networkExternalServer = new(server, name);
         if (!Network.Config.servers.ContainsKey(name))
         {
@@ -242,6 +253,8 @@ public class NetworkViewModel : EntityViewModel
 
     public void ReadSettings()
     {
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity) return;
+
         Network.ReadSettings();
         new Thread(() =>
         {
@@ -253,6 +266,8 @@ public class NetworkViewModel : EntityViewModel
 
     public void SaveConfig()
     {
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity) return;
+
         new Thread(() =>
         {
             StoreServersToConfig(Network.Config);
@@ -283,6 +298,7 @@ public class NetworkViewModel : EntityViewModel
 
     private void UpdateAddressInfo()
     {
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity) return;
         AddressInfo = new APIController().GetExternalIPAddress() + ":" + Network.Port;
     }
 
