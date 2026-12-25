@@ -148,6 +148,7 @@ public class SettingsFile
         switch (filename)
         {
             case "Settings":
+            case "Backend Servers":
                 return -1;
             case "server.properties":
                 return 0;

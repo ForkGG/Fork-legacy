@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using Fork.Logic.Controller;
 using Fork.Logic.Logging;
 using Fork.Logic.Manager;
 using Fork.Logic.Model.ProxyModels;
+using Fork.Logic.Persistence;
 using ServerVersion = Fork.Logic.Model.ServerVersion;
 using Fork.Logic.Model.ServerConsole;
 using Fork.Logic.Model.Settings;
@@ -44,12 +48,16 @@ public class NetworkViewModel : EntityViewModel
 
         if (!ApplicationManager.Initialized)
         {
-            ApplicationManager.ApplicationInitialized +=
-                () => Application.Current.Dispatcher?.Invoke(StartSettingsReader);
+            ApplicationManager.ApplicationInitialized += () =>
+            {
+                Application.Current.Dispatcher?.Invoke(StartSettingsReader);
+                LoadVelocityServers();
+            };
         }
         else
         {
             Application.Current.Dispatcher?.Invoke(StartSettingsReader);
+            LoadVelocityServers();
         }
 
         Console.WriteLine("Server ViewModel for " + Network.Name + " initialized in " + t.Seconds + "." +
@@ -68,11 +76,14 @@ public class NetworkViewModel : EntityViewModel
 
     public void RemoveServer(NetworkServer networkServer)
     {
-        if (networkServer != null && Servers.Contains(networkServer))
-        {
-            Application.Current.Dispatcher?.Invoke(() => Servers.Remove(networkServer));
+        if (networkServer == null || !Servers.Contains(networkServer)) return;
+
+        Application.Current.Dispatcher?.Invoke(() => Servers.Remove(networkServer));
+
+        if (Network.ProxyType == ServerVersion.VersionType.Velocity)
+            SaveVelocityServers();
+        else
             SaveSettings();
-        }
     }
 
     public void AddServer(ServerViewModel serverViewModel, int index)
@@ -207,6 +218,151 @@ public class NetworkViewModel : EntityViewModel
             Application.Current.Dispatcher?.Invoke(() => Servers.Add(networkExternalServer));
             SaveSettings();
         }
+    }
+
+    /// <summary>
+    ///     Auto-configures velocity.toml, server.properties, and paper-global.yml so the given
+    ///     server joins the Velocity network with MODERN forwarding.
+    /// </summary>
+    public async Task AddVelocityServerAsync(ServerViewModel serverViewModel)
+    {
+        string velocityDir = Path.Combine(App.ServerPath, Network.Name);
+        string serverDir = Path.Combine(App.ServerPath, serverViewModel.Server.Name);
+        string address = "127.0.0.1:" + serverViewModel.Server.ServerSettings.ServerPort;
+
+        // Deduplicate TOML key if a server with the same base name already exists
+        string baseName = serverViewModel.Server.Name.ToLower().Replace(" ", "_");
+        string serverName = baseName;
+        int counter = 2;
+        while (Servers.Any(s => s.Name == serverName))
+            serverName = $"{baseName}{counter++}";
+
+        // Check duplicate by address (same server already connected)
+        if (Servers.Any(s => s.Address == address))
+        {
+            AddToConsole(new ConsoleMessage(
+                $"Server {serverViewModel.Server.Name} is already connected to this Velocity network.",
+                ConsoleMessage.MessageLevel.ERROR));
+            return;
+        }
+
+        string secret = VelocityConfigEditor.GetOrCreateForwardingSecret(velocityDir);
+
+        // Add to in-memory Servers first so SaveVelocityServers picks it up
+        Server serverConfig = new()
+        {
+            address = address, ForkServer = true,
+            ForkServerUid = serverViewModel.Server.UID,
+            motd = serverViewModel.Server.ServerSettings.Motd,
+            restricted = false
+        };
+        NetworkForkServer entry = new(serverViewModel, serverConfig, serverName);
+        Application.Current.Dispatcher?.Invoke(() => Servers.Add(entry));
+
+        // velocity.toml: rebuild servers section + ensure MODERN forwarding mode
+        string tomlPath = Path.Combine(velocityDir, "velocity.toml");
+        if (File.Exists(tomlPath))
+        {
+            string toml = File.ReadAllText(tomlPath);
+            toml = VelocityConfigEditor.SetForwardingMode(toml, "MODERN");
+            toml = VelocityConfigEditor.SetServers(toml, Servers.Select(s => (s.Name, s.Address)));
+            File.WriteAllText(tomlPath, toml);
+            AddToConsole(new ConsoleMessage($"velocity.toml: added \"{serverName}\" = \"{address}\"",
+                ConsoleMessage.MessageLevel.INFO));
+        }
+        else
+        {
+            AddToConsole(new ConsoleMessage(
+                "WARNING: velocity.toml not found. Start Velocity once to generate it, then add this server again.",
+                ConsoleMessage.MessageLevel.WARN));
+        }
+
+        // server.properties: online-mode = false
+        var props = new FileReader().ReadServerSettings(serverDir);
+        if (props != null)
+        {
+            props["online-mode"] = "false";
+            await new FileWriter().WriteServerSettings(serverDir, props);
+            AddToConsole(new ConsoleMessage(
+                $"{serverViewModel.Server.Name}/server.properties: set online-mode=false",
+                ConsoleMessage.MessageLevel.INFO));
+        }
+
+        // config/paper-global.yml: enable velocity forwarding
+        string paperGlobalPath = Path.Combine(serverDir, "config", "paper-global.yml");
+        if (File.Exists(paperGlobalPath))
+        {
+            string yaml = File.ReadAllText(paperGlobalPath);
+            yaml = VelocityConfigEditor.ApplyVelocityForwarding(yaml, secret);
+            File.WriteAllText(paperGlobalPath, yaml);
+            AddToConsole(new ConsoleMessage(
+                $"{serverViewModel.Server.Name}/config/paper-global.yml: enabled Velocity MODERN forwarding",
+                ConsoleMessage.MessageLevel.INFO));
+        }
+        else
+        {
+            AddToConsole(new ConsoleMessage(
+                $"WARNING: {serverViewModel.Server.Name}/config/paper-global.yml not found. " +
+                "Start the server once to generate it, then re-add it to Velocity.",
+                ConsoleMessage.MessageLevel.WARN));
+        }
+    }
+
+    /// <summary>
+    ///     Rewrites the [servers] section and try list in velocity.toml from the current in-memory
+    ///     Servers collection. Call after any rename or reorder.
+    /// </summary>
+    public void SaveVelocityServers()
+    {
+        if (Network.ProxyType != ServerVersion.VersionType.Velocity) return;
+        string tomlPath = Path.Combine(App.ServerPath, Network.Name, "velocity.toml");
+        if (!File.Exists(tomlPath)) return;
+
+        string toml = File.ReadAllText(tomlPath);
+        toml = VelocityConfigEditor.SetServers(toml, Servers.Select(s => (s.Name, s.Address)));
+        File.WriteAllText(tomlPath, toml);
+    }
+
+    /// <summary>
+    ///     Loads backend servers from velocity.toml into the Servers collection (matched by port to Fork servers).
+    /// </summary>
+    public void LoadVelocityServers()
+    {
+        if (Network.ProxyType != ServerVersion.VersionType.Velocity) return;
+
+        new Thread(() =>
+        {
+            while (!ServerManager.Initialized) Thread.Sleep(500);
+
+            string tomlPath = Path.Combine(App.ServerPath, Network.Name, "velocity.toml");
+            if (!File.Exists(tomlPath)) return;
+
+            string toml = File.ReadAllText(tomlPath);
+            var entries = VelocityConfigEditor.GetServers(toml);
+
+            var servers = new List<NetworkServer>();
+            foreach (var (name, addr) in entries)
+            {
+                string port = addr.Contains(':') ? addr.Split(':')[^1] : "";
+                EntityViewModel match = null;
+                foreach (EntityViewModel e in ServerManager.Instance.Entities)
+                    if (e is ServerViewModel sv && sv.Server.ServerSettings.ServerPort.ToString() == port)
+                    { match = e; break; }
+
+                if (match is ServerViewModel svm)
+                {
+                    Server cfg = new() { address = addr, ForkServer = true, ForkServerUid = svm.Server.UID, motd = "", restricted = false };
+                    servers.Add(new NetworkForkServer(svm, cfg, name));
+                }
+                else
+                {
+                    Server cfg = new() { address = addr, ForkServer = false, restricted = false, motd = "" };
+                    servers.Add(new NetworkExternalServer(cfg, name));
+                }
+            }
+
+            Application.Current.Dispatcher?.Invoke(() => Servers = new ObservableCollection<NetworkServer>(servers));
+        }).Start();
     }
 
     public void RemovePermission(Permission permission)

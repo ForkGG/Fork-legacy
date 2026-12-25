@@ -10,6 +10,7 @@ using Fork.Annotations;
 using Fork.Logic.Model;
 using Fork.Logic.Model.Settings;
 using Fork.View.Xaml2.Pages.Settings;
+using ServerVersion = Fork.Logic.Model.ServerVersion;
 
 namespace Fork.ViewModel;
 
@@ -29,12 +30,17 @@ public class SettingsViewModel : BaseViewModel
         Entity = networkViewModel.Network;
         SettingsPage = new SettingsPage(this);
         ForkEntitySettingsPage = new ForkNetworkSettingsPage(this);
+        if (networkViewModel.Network.ProxyType == ServerVersion.VersionType.Velocity)
+            VelocitySettingsPage = new VelocitySettingsPage(this);
     }
 
     public void InitializeSettings(List<SettingsFile> settingsFiles)
     {
         SettingsPages = new ObservableCollection<ISettingsPage>();
         SettingsPages.Add(ForkEntitySettingsPage);
+        if (VelocitySettingsPage != null)
+            SettingsPages.Add(VelocitySettingsPage);
+
         List<SettingsFile> orderedList =
             settingsFiles.OrderBy(x => x.NameID).ThenByDescending(x => x.FileInfo.Name).ToList();
         foreach (SettingsFile settingsFile in orderedList)
@@ -196,6 +202,7 @@ public class SettingsViewModel : BaseViewModel
     //Pages
     public SettingsPage SettingsPage { get; }
     public ISettingsPage ForkEntitySettingsPage { get; }
+    public VelocitySettingsPage VelocitySettingsPage { get; }
 
     public ObservableCollection<ISettingsPage> SettingsPages { get; set; } = new();
 
