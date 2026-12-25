@@ -1,0 +1,122 @@
+<Page x:Class="Fork.View.Xaml2.Pages.Settings.VelocitySettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:dd="urn:gong-wpf-dragdrop"
+      mc:Ignorable="d"
+      d:DesignHeight="450" d:DesignWidth="800"
+      Title="VelocitySettingsPage">
+
+    <Grid>
+        <!-- Main content -->
+        <ScrollViewer Margin="10 0 5 10" Style="{DynamicResource SettingsScrollViewer}">
+            <StackPanel>
+                <!-- Servers section -->
+                <Border CornerRadius="10" Margin="5 5 10 5">
+                    <StackPanel Background="Transparent" Margin="0 10 0 20" Width="720" HorizontalAlignment="Left">
+                        <TextBlock Text="Backend Servers" Foreground="{DynamicResource textHeader}"
+                                   FontFamily="{DynamicResource Montserrat-SemiBold}" FontSize="23"
+                                   Margin="95 0 5 0" />
+                        <TextBlock Margin="110 8 20 4" FontSize="13"
+                                   Foreground="{DynamicResource textHeader}" TextWrapping="Wrap"
+                                   Text="Drag a Fork server here to automatically connect it to Velocity. Fork will configure both sides for MODERN forwarding." />
+
+                        <!-- Existing servers list -->
+                        <ListView ItemsSource="{Binding Servers}"
+                                  Style="{DynamicResource NetworkServerListView}"
+                                  Margin="110 10 20 0"
+                                  ItemContainerStyle="{DynamicResource NetworkServerListItem}" />
+
+                        <!-- Drop zone -->
+                        <ListView Margin="120 6 0 0" Style="{DynamicResource NetworkServerListView}">
+                            <ListViewItem dd:DragDrop.IsDropTarget="True"
+                                          dd:DragDrop.DropHandler="{Binding RelativeSource={RelativeSource AncestorType=Page}}">
+                                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                    <TextBlock Text="Drag a Fork Server here to add it to this Velocity network" />
+                                </StackPanel>
+                                <ListViewItem.Style>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListViewItem">
+                                                    <ContentPresenter />
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListViewItem.Style>
+                            </ListViewItem>
+                        </ListView>
+
+                        <TextBlock Margin="110 10 20 0" FontSize="12"
+                                   Foreground="{DynamicResource textHeader}" TextWrapping="Wrap"
+                                   Text="Only Paper and Purpur servers support Velocity MODERN forwarding. Edit velocity.toml directly in the velocity.toml settings tab for advanced configuration." />
+                    </StackPanel>
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource backgroundHover}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Confirmation overlay — styled like existing ProxySettingsPage overlays -->
+        <Grid Visibility="Collapsed" x:Name="ConfirmOverlay">
+            <Border CornerRadius="10" Background="#1F2234" Opacity="0.96" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0 0 0 20">
+                    <TextBlock Text="Connect " FontFamily="{DynamicResource Montserrat-Bold}"
+                               FontSize="23" Foreground="{DynamicResource textSelected}" />
+                    <TextBlock x:Name="OverlayServerName" FontFamily="{DynamicResource Montserrat-Bold}"
+                               FontSize="23" Foreground="{DynamicResource textLink}" />
+                    <TextBlock Text=" to this Velocity network?" FontFamily="{DynamicResource Montserrat-Bold}"
+                               FontSize="23" Foreground="{DynamicResource textSelected}" />
+                </StackPanel>
+
+                <TextBlock Text="The following changes will be made automatically:"
+                           FontFamily="{DynamicResource Montserrat-Medium}" FontSize="15"
+                           Foreground="{DynamicResource textSelected}" Margin="0 0 0 12" />
+
+                <TextBlock x:Name="ChangeToml" FontSize="14"
+                           Foreground="{DynamicResource textSelected}" Margin="0 4" />
+                <TextBlock x:Name="ChangeForwardingMode" FontSize="14"
+                           Foreground="{DynamicResource textSelected}" Margin="0 4" />
+                <TextBlock x:Name="ChangeOnlineMode" FontSize="14"
+                           Foreground="{DynamicResource textSelected}" Margin="0 4" />
+                <TextBlock x:Name="ChangePaperGlobal" FontSize="14"
+                           Foreground="{DynamicResource textSelected}" Margin="0 4 0 20" />
+
+                <TextBlock Text="Both the server and Velocity must be restarted for changes to take effect."
+                           FontSize="13" Foreground="{DynamicResource textSelected}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0 0 0 24" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Content="Cancel" Style="{DynamicResource RoundedTextButton}" Width="100"
+                            Margin="15 0" Click="ConfirmCancel_Click" />
+                    <Button Content="Configure" Style="{DynamicResource RoundedTextButton}" Width="110"
+                            Margin="15 0" Click="ConfirmApply_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- Error overlay -->
+        <Grid Visibility="Collapsed" x:Name="ErrorOverlay">
+            <Border CornerRadius="10" Background="#1F2234" Opacity="0.96" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480">
+                <TextBlock Text="Cannot add this server" FontFamily="{DynamicResource Montserrat-Bold}"
+                           FontSize="23" Foreground="{DynamicResource textSelected}"
+                           TextAlignment="Center" Margin="0 0 0 20" />
+                <TextBlock x:Name="ErrorText" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource textSelected}" Margin="0 0 0 24" />
+                <Button Content="OK" Style="{DynamicResource RoundedTextButton}" Width="100"
+                        HorizontalAlignment="Center" Click="ErrorOk_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>
