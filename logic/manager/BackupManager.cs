@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -146,6 +147,10 @@ public sealed class BackupManager
         List<FileInfo> files = serverDir.GetFiles("*", SearchOption.AllDirectories).ToList();
         int filesTotal = files.Count;
         int filesProcessed = 0;
+        List<string> skippedFiles = new();
+        //Publishing the progress for every single file floods the UI dispatcher, so it is
+        //only updated once a second
+        Stopwatch progressStopwatch = Stopwatch.StartNew();
         using (FileStream zipStream = new(zipPath, FileMode.Create))
         {
             using ZipArchive archive = new(zipStream, ZipArchiveMode.Create);
@@ -158,13 +163,52 @@ public sealed class BackupManager
             foreach (FileInfo file in files)
             {
                 string relativePath = Path.GetRelativePath(serverDir.FullName, file.FullName);
-                archive.CreateEntryFromFile(file.FullName, relativePath.Replace('\\', '/'),
-                    CompressionLevel.Optimal);
+                if (!TryCreateEntryFromFile(archive, file, relativePath.Replace('\\', '/')))
+                {
+                    skippedFiles.Add(relativePath);
+                }
+
                 filesProcessed++;
-                viewModel.BackupProgress = filesTotal == 0
-                    ? 100
-                    : filesProcessed / (double)filesTotal * 100;
+                if (progressStopwatch.ElapsedMilliseconds >= 100)
+                {
+                    viewModel.BackupProgress = filesProcessed / (double)filesTotal * 100;
+                    progressStopwatch.Restart();
+                }
             }
+        }
+
+        viewModel.BackupProgress = 100;
+        if (skippedFiles.Count > 0)
+        {
+            ConsoleWriter.Write(new ConsoleMessage(
+                "Could not add " + skippedFiles.Count + " locked file(s) to the backup: " +
+                string.Join(", ", skippedFiles), ConsoleMessage.MessageLevel.WARN), viewModel);
+        }
+    }
+
+    /// <summary>
+    ///     Adds a single file to the archive. The file is opened with the most permissive sharing
+    ///     mode possible, so files that the server process still holds open (latest.log, ...) can
+    ///     be read as well. Returns false if the file could not be read at all.
+    /// </summary>
+    private bool TryCreateEntryFromFile(ZipArchive archive, FileInfo file, string entryName)
+    {
+        try
+        {
+            using FileStream fileStream = new(file.FullName, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Fastest);
+            entry.LastWriteTime = file.LastWriteTime;
+            using Stream entryStream = entry.Open();
+            fileStream.CopyTo(entryStream);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            //The file is locked exclusively or inaccessible. Skipping it is preferable to
+            //failing the entire backup.
+            ErrorLogger.Append(e);
+            return false;
         }
     }
 
